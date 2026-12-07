@@ -4,20 +4,19 @@ import { getPcdbData } from "./get_pcdb_data.js";
 import { importProducts } from "./import_products_s3.js";
 
 export const handler = async () => {
-	const data = await getPcdbData();
-
-	const filename = formatExportFileName(data);
-	const bucketName = process.env.BUCKET_NAME;
-
-	if (!bucketName) {
+	const sensitiveBucketName = process.env.BUCKET_NAME;
+	if (!sensitiveBucketName) {
 		throw new Error("Missing BUCKET_NAME environment variable");
 	}
 
-	let fileExists: boolean = await fileExistsS3(bucketName, filename);
+  	const sensitiveData = await getPcdbData({ sensitive: true });
+  	const sensitiveFilename = formatExportFileName(sensitiveData);
+
+	const fileExists = await fileExistsS3(sensitiveBucketName, sensitiveFilename);
 
 	if (!fileExists) {
-		await addFileS3(bucketName, filename, data);
+		await addFileS3(sensitiveBucketName, sensitiveFilename, JSON.stringify(sensitiveData));
 	  	await clearProducts();
-	  	await importProducts(filename);
+	  	await importProducts(sensitiveFilename);
 	}
 };
