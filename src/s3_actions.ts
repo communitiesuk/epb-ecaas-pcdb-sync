@@ -1,4 +1,11 @@
-import {GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, S3ServiceException} from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  S3ServiceException
+} from "@aws-sdk/client-s3";
 
 export const s3Client = new S3Client();
 
@@ -57,7 +64,17 @@ export const readFileS3 = async (fileName: string) => {
   }
 
   return s3Response.Body?.transformToString();
-};
+}
+
+export const deleteFileS3 = async (bucketName: string, filename: string) => {
+  await s3Client.send(
+	new DeleteObjectCommand({
+	  Bucket: bucketName,
+	  Key: filename,
+	}),
+  );
+  console.log(`Deleted ${filename} from S3`);
+}
 
 export function formatExportFileName(data: any): string {
   const exportDate = data.exportDate.split("T")[0];

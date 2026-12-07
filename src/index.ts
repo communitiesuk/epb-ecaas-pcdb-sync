@@ -1,4 +1,4 @@
-import { addFileS3, fileExistsS3, formatExportFileName } from "./s3_actions.js";
+import { addFileS3, deleteFileS3, fileExistsS3, formatExportFileName } from "./s3_actions.js";
 import { clearProducts } from "./clear_products.js";
 import { getPcdbData } from "./get_pcdb_data.js";
 import { importProducts } from "./import_products_s3.js";
@@ -22,9 +22,22 @@ export const handler = async () => {
 	  	const nonSensitiveData = await getPcdbData({sensitive: false});
 
 		await addFileS3(sensitiveBucketName, sensitiveFilename, JSON.stringify(sensitiveData));
-	  	await clearProducts();
-	  	await importProducts(sensitiveFilename);
 
-	  	await addFileS3(nonSensitiveBucketName, "latest.json", gzipSync(JSON.stringify(nonSensitiveData)), "gzip")
+		try {
+	  		await clearProducts();
+	  		await importProducts(sensitiveFilename);
+
+	  		await addFileS3(nonSensitiveBucketName, "latest.json", gzipSync(JSON.stringify(nonSensitiveData)), "gzip");
+		} catch (err) {
+		  // if one of the steps above fails, delete the sensitive file from the bucket so that when the lambda reruns,
+		  // the fileExists check will be false
+		  console.log(`Sync failed, deleting ${sensitiveFilename} from ${sensitiveBucketName} to restore pre-sync state`);
+
+		  await deleteFileS3(sensitiveBucketName, sensitiveFilename).catch((cleanupErr) =>
+			console.error(`Failed to delete ${sensitiveFilename} from ${sensitiveBucketName}:`, cleanupErr)
+		  );
+
+		  throw err;
+		}
 	}
 };
