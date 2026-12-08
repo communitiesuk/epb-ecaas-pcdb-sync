@@ -7,9 +7,10 @@ import { gzipSync } from "node:zlib";
 export const handler = async () => {
 	const sensitiveBucketName = process.env.BUCKET_NAME;
 	const nonSensitiveBucketName = process.env.NON_SENSITIVE_BUCKET_NAME;
-	if (!sensitiveBucketName || !nonSensitiveBucketName) {
+  	const nonSensitiveObjectKey = process.env.NON_SENSITIVE_OBJECT_KEY;
+	if (!sensitiveBucketName || !nonSensitiveBucketName || !nonSensitiveObjectKey) {
 	  throw new Error(
-		"Missing environment variables: BUCKET_NAME or NON_SENSITIVE_BUCKET_NAME"
+		"Missing environment variables: BUCKET_NAME, NON_SENSITIVE_BUCKET_NAME or NON_SENSITIVE_OBJECT_KEY"
 	  );
 	}
 
@@ -27,7 +28,7 @@ export const handler = async () => {
 	  		await clearProducts();
 	  		await importProducts(sensitiveFilename);
 
-	  		await addFileS3(nonSensitiveBucketName, "latest.json", gzipSync(JSON.stringify(nonSensitiveData)), "gzip");
+	  		await addFileS3(nonSensitiveBucketName, nonSensitiveObjectKey, gzipSync(JSON.stringify(nonSensitiveData)), "gzip");
 		} catch (err) {
 		  // if one of the steps above fails, delete the sensitive file from the bucket so that when the lambda reruns,
 		  // the fileExists check will be false
