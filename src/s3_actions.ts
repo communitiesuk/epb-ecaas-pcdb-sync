@@ -32,13 +32,13 @@ export const fileExistsS3 = async (bucketName: string, filename: string) => {
   }
 }
 
-export const addFileS3 = async (bucketName: string, filename: string, data: any, contentEncoding?: string) => {
+export const addFileS3 = async (bucketName: string, filename: string, data: any, contentType: string, contentEncoding?: string) => {
   await s3Client.send(
 	new PutObjectCommand({
 	  Bucket: bucketName,
 	  Key: filename,
 	  Body: data,
-	  ContentType: "application/json",
+	  ContentType: contentType,
 	  ...(contentEncoding && { ContentEncoding: contentEncoding })
 	}),
   );

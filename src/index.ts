@@ -22,13 +22,13 @@ export const handler = async () => {
 	if (!fileExists) {
 	  	const nonSensitiveData = await getPcdbData({sensitive: false});
 
-		await addFileS3(sensitiveBucketName, sensitiveFilename, JSON.stringify(sensitiveData));
+		await addFileS3(sensitiveBucketName, sensitiveFilename, JSON.stringify(sensitiveData), "application/json");
 
 		try {
 	  		await clearProducts();
 	  		await importProducts(sensitiveFilename);
 
-	  		await addFileS3(nonSensitiveBucketName, nonSensitiveObjectKey, gzipSync(JSON.stringify(nonSensitiveData)), "gzip");
+	  		await addFileS3(nonSensitiveBucketName, nonSensitiveObjectKey, gzipSync(JSON.stringify(nonSensitiveData)), "application/gzip", "gzip");
 		} catch (err) {
 		  // if one of the steps above fails, delete the sensitive file from the bucket so that when the lambda reruns,
 		  // the fileExists check will be false
